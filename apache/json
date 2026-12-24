@@ -1,0 +1,21 @@
+{
+  "client_ip": "<!--#echo encoding="none" var="REMOTE_ADDR" -->",
+  "ip_version": <!--#if expr='v("REMOTE_ADDR") =~ /:/' -->6<!--#else -->4<!--#endif -->,
+  "server_ip": "<!--#echo encoding="none" var="SERVER_ADDR" -->",
+  "server_port": <!--#if expr='v("SERVER_PORT") =~ /^[0-9]+$/' --><!--#echo encoding="none" var="SERVER_PORT" --><!--#else -->null<!--#endif -->,
+  "http_version": <!--#if expr='v("SERVER_PROTOCOL") != ""' -->"<!--#echo encoding="none" var="SERVER_PROTOCOL" -->"<!--#else -->null<!--#endif -->,
+  "tls": {
+    "enabled": <!--#if expr='v("HTTPS") = "on"' -->true<!--#else -->false<!--#endif -->,
+    "version": <!--#if expr='v("SSL_PROTOCOL") != ""' -->"<!--#echo encoding="none" var="SSL_PROTOCOL" -->"<!--#else -->null<!--#endif -->,
+    "cipher": <!--#if expr='v("SSL_CIPHER") != ""' -->"<!--#echo encoding="none" var="SSL_CIPHER" -->"<!--#else -->null<!--#endif -->,
+    "sni_percent_encoded": <!--#if expr='v("SSL_TLS_SNI") != ""' -->"<!--#echo encoding="url" var="SSL_TLS_SNI" -->"<!--#else -->null<!--#endif -->
+  },
+  "request_percent_encoded": {
+    "host": <!--#if expr='v("HTTP_HOST") != ""' -->"<!--#echo encoding="url" var="HTTP_HOST" -->"<!--#else -->null<!--#endif -->,
+    "method": <!--#if expr='v("REQUEST_METHOD") != ""' -->"<!--#echo encoding="url" var="REQUEST_METHOD" -->"<!--#else -->null<!--#endif -->,
+    "user_agent": <!--#if expr='v("HTTP_USER_AGENT") != ""' -->"<!--#echo encoding="url" var="HTTP_USER_AGENT" -->"<!--#else -->null<!--#endif -->,
+    "connection": <!--#if expr='v("HTTP_CONNECTION") != ""' -->"<!--#echo encoding="url" var="HTTP_CONNECTION" -->"<!--#else -->null<!--#endif -->,
+    "accept_language": <!--#if expr='v("HTTP_ACCEPT_LANGUAGE") != ""' -->"<!--#echo encoding="url" var="HTTP_ACCEPT_LANGUAGE" -->"<!--#else -->null<!--#endif -->,
+    "accept": <!--#if expr='v("HTTP_ACCEPT") != ""' -->"<!--#echo encoding="url" var="HTTP_ACCEPT" -->"<!--#else -->null<!--#endif -->
+  }
+}
