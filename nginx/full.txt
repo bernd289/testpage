@@ -1,0 +1,8 @@
+<!--# if expr="$https" --><!--# echo var="ssl_protocol" encoding="none" --> (<!--# echo var="ssl_cipher" encoding="none" --> SNI=<!--# echo var="ssl_server_name" encoding="none" default="(none)" -->) encrypted<!--# else -->unencrypted<!--# endif --> <!--# echo var="ipversion" encoding="none" --> request
+from <!--# echo var="remote_addr" encoding="none" -->:<!--# echo var="remote_port" encoding="none" --> (reverse DNS unavailable)
+to <!--# echo var="server_addr" encoding="none" -->:<!--# echo var="server_port" encoding="none" --> (<!--# echo var="host" encoding="none" -->)
+at Local Time: <!--# echo var="date_local" encoding="none" -->, GMT: <!--# echo var="date_gmt" encoding="none" -->
+using <!--# echo var="http_user_agent" encoding="none" -->
+with <!--# echo var="server_protocol" encoding="none" --> using request-method <!--# echo var="request_method" encoding="none" --> on <!--# echo var="http_connection" encoding="none" default="(not sent)" --> connection
+preferring <!--# echo var="http_accept_language" encoding="none" -->
+while generally accepting <!--# echo var="http_accept" encoding="none" -->

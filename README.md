@@ -33,18 +33,16 @@ this is an alternative to http://test.schrimpe.de/
 
 ### Nginx
 
-1. Check that your Nginx has the [http_sub_module](https://nginx.org/en/docs/http/ngx_http_sub_module.html) enabled:
+Nginx uses its native [SSI module](https://nginx.org/en/docs/http/ngx_http_ssi_module.html), which is built by default (check `nginx -V` for `--without-http_ssi_module`). No `http_sub_module` or string replacements are required.
 
-```shell
-nginx -V | grep -q http_sub_module && echo "http_sub_module enabled" || echo "http_sub_module disabled"
-```
+The SSI conditional syntax differs between Apache and Nginx, so the Nginx-specific templates are in `nginx/`. Set the document root to that directory, keeping the public URLs `/`, `/index.shtml`, `/ip.txt` and `/full.txt` unchanged. The shared stylesheet remains in the repository root.
 
-2. Configure an nginx site with the replacements:
+Example site configuration (inside the `http` context; adapt the hostname, repository directory and certificate paths):
 
-```
+```nginx
 geo $ipversion {
-        ::0/0 ipv6;
-        0.0.0.0/0 ipv4;
+    0.0.0.0/0 IPv4;
+    ::/0 IPv6;
 }
 
 server {
@@ -52,36 +50,37 @@ server {
 
     listen 80;
     listen [::]:80;
-    listen 443 ssl http2;
-    listen [::]:443 ssl http2;
-    root /var/www/testpage;
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    ssl_certificate /path/to/fullchain.pem;
+    ssl_certificate_key /path/to/privkey.pem;
+    http2 on;
+
+    root /var/www/testpage/nginx;
     index index.shtml;
 
+    types {
+        text/html shtml;
+        text/plain txt;
+        text/css css;
+    }
+
+    add_header X-Content-Type-Options nosniff always;
+
     location / {
-        sub_filter '<!--#echo var="DATE_LOCAL" -->' '$date_local';
-        sub_filter '<!--#echo var="DATE_GMT" -->' '$date_gmt';
-        sub_filter '<!--#echo var="HTTP_ACCEPT_LANGUAGE" -->' '$http_accept_language';
-        sub_filter '<!--#echo var="HTTP_ACCEPT" -->' '$http_accept';
-        sub_filter '<!--#echo var="HTTP_CONNECTION" -->' '$http_connection';
-        sub_filter '<!--#echo var="HTTP_IPVERSION" -->' '$ipversion';
-        sub_filter '<!--#echo var="HTTP_USER_AGENT" -->' '$http_user_agent';
-        sub_filter '<!--#echo var="HTTPS" -->' '$https';
-        sub_filter '<!--#echo var="REMOTE_ADDR" -->' '$remote_addr';
-        sub_filter '<!--#echo var="REMOTE_HOST" -->' '';
-        sub_filter '<!--#echo var="REMOTE_PORT" -->' '$remote_port';
-        sub_filter '<!--#echo var="REQUEST_METHOD" -->' '$request_method';
-        sub_filter '<!--#echo var="SERVER_NAME" -->' '$host';
-        sub_filter '<!--#echo var="SERVER_ADDR" -->' '$server_addr';
-        sub_filter '<!--#echo var="SERVER_PORT" -->' '$server_port';
-        sub_filter '<!--#echo var="SERVER_PROTOCOL" -->' '$server_protocol';
-        sub_filter '<!--#echo var="SSL_PROTOCOL" -->' '$ssl_protocol';
-        sub_filter '<!--#echo var="SSL_CIPHER" -->' '$ssl_cipher';
-        sub_filter '<!--#echo var="SSL_TLS_SNI" -->' '$ssl_server_name';
-        sub_filter_once off;
+        ssi on;
+        ssi_types text/plain;
+    }
+
+    location = /style.css {
+        alias /var/www/testpage/style.css;
     }
 }
 ```
 
+The example uses `http2 on` (Nginx 1.25.1+ with the HTTP/2 module). On older Nginx versions, use the `http2` parameter on the TLS `listen` directives instead, or omit HTTP/2 if the module is unavailable.
+
+SSI automatically processes HTML; `ssi_types text/plain` also enables it for both text endpoints. HTML values are entity-encoded, including request headers, while the text endpoints return plain text without HTML encoding. The Nginx templates omit TLS cipher key length and indicate that reverse DNS is unavailable because Nginx does not provide equivalent built-in variables for these fields.
 
 ## You can test it here:
 
