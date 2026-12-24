@@ -41,7 +41,7 @@
 		</p>
 		<p>
 			using
-			<span class="mark_blue"><!--# echo var="http_user_agent" encoding="entity" --></span>
+			<span class="mark_blue"><!--# echo var="http_user_agent" encoding="entity" default="(not sent)" --></span>
 		</p>
 		<p>
 			with
@@ -54,11 +54,14 @@
 		</p>
 		<p>
 			preferring
-			<span class="mark_blue"><!--# echo var="http_accept_language" encoding="entity" --></span>
+			<span class="mark_blue"><!--# echo var="http_accept_language" encoding="entity" default="(not sent)" --></span>
 		</p>
 		<p>
 			while generally accepting
-			<span class="mark_blue"><!--# echo var="http_accept" encoding="entity" --></span>
+			<span class="mark_blue"><!--# echo var="http_accept" encoding="entity" default="(not sent)" --></span>
+		</p>
+		<p>
+			as plain text <a class="mark_blue" href="full.txt">full.txt</a> (<a class="mark_blue" href="ip.txt">ip.txt</a>)
 		</p>
 	</main>
 	<footer id="forkongithub"><a href="https://github.com/bernd289/testpage">Fork me on GitHub</a></footer>

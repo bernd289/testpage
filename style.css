@@ -19,9 +19,6 @@ main p {
 	margin-block-start: 1lh;
 }
 
-.flag1, .flag2on, .flag3ipv4, .flag4ipv6, .flag5, .flag6 {
-	display: none;
-}
 .mark_red {
 	color: #A00000;
 }
@@ -63,10 +60,6 @@ main p {
     font-size:1rem;
     line-height:2rem;
     position:relative;
-}
-#forkongithub a:hover{
-    background:black;
-    color:white;
 }
 
 #forkongithub a:focus-visible {

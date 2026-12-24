@@ -2,7 +2,7 @@
 from <!--#echo var="REMOTE_ADDR" -->:<!--#echo var="REMOTE_PORT" --> <!--#if expr='v("REMOTE_HOST") = ""' -->(without DNS name)<!--#else -->(<!--#echo var='REMOTE_HOST' -->)<!--#endif -->
 to <!--#echo var="SERVER_ADDR" -->:<!--#echo var="SERVER_PORT" --> (<!--#echo var="SERVER_NAME" -->)
 at Local Time: <!--#echo var="DATE_LOCAL" -->, GMT: <!--#echo var="DATE_GMT" -->
-using <!--#echo var="HTTP_USER_AGENT" -->
+<!--#config echomsg="(not sent)" -->using <!--#echo var="HTTP_USER_AGENT" -->
 with <!--#echo var="SERVER_PROTOCOL" --> using request-method <!--#echo var="REQUEST_METHOD" --> on <!--#echo var="HTTP_CONNECTION" --> connection
 preferring <!--#echo var="HTTP_ACCEPT_LANGUAGE" -->
 while generally accepting <!--#echo var="HTTP_ACCEPT" -->
