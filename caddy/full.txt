@@ -1,0 +1,16 @@
+{{ if .Req.TLS }}{{ ph "http.request.tls.version" }} ({{ ph "http.request.tls.cipher_suite" }} SNI={{ .Req.TLS.ServerName }}) encrypted{{ else }}unencrypted{{ end }} {{ if contains ":" .RemoteIP }}IPv6{{ else }}IPv4{{ end }} request
+from {{ .RemoteIP }}
+connected peer {{ .Req.RemoteAddr }}
+to {{ ph "http.request.local" }} ({{ .Req.Host }})
+{{ $time := now -}}at Local Time: {{ $time.Format "2006-01-02 15:04:05 MST" }}, GMT: {{ $time.UTC.Format "2006-01-02 15:04:05 MST" }}
+using {{ .Req.UserAgent }}
+with {{ .Req.Proto }} using request-method {{ .Req.Method }}
+Connection header: {{ .Req.Header.Get "Connection" | default "(not sent)" }}
+preferring {{ .Req.Header.Get "Accept-Language" }}
+while generally accepting {{ .Req.Header.Get "Accept" }}
+{{- with .Req.TLS }}
+Key exchange: {{ if .CurveID }}{{ .CurveID }}{{ else }}(not available){{ end }}
+ALPN: {{ .NegotiatedProtocol | default "(not negotiated)" }}
+ECH accepted: {{ if .ECHAccepted }}yes{{ else }}no{{ end }}
+Session resumed: {{ .DidResume }}
+{{- end }}

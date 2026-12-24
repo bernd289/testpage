@@ -82,6 +82,57 @@ The example uses `http2 on` (Nginx 1.25.1+ with the HTTP/2 module). On older Ngi
 
 SSI automatically processes HTML; `ssi_types text/plain` also enables it for both text endpoints. HTML values are entity-encoded, including request headers, while the text endpoints return plain text without HTML encoding. The Nginx templates omit TLS cipher key length and indicate that reverse DNS is unavailable because Nginx does not provide equivalent built-in variables for these fields.
 
+### Caddy
+
+Use a standard [Caddy](https://caddyserver.com/) build compiled with Go 1.25 or newer (check `caddy build-info`). The native [templates handler](https://caddyserver.com/docs/caddyfile/directives/templates) renders client diagnostics and accesses Go's TLS connection state without a separate application or custom plugin.
+
+The templates are in `caddy/`. The following Caddyfile site block keeps the original URLs (`/`, `/index.shtml`, `/ip.txt`, `/full.txt`, and `/style.css`). Change the hostname and repository path to match your deployment. Both HTTP and HTTPS are explicitly enabled so that unencrypted connections can be tested too; remove the HTTP site address if you prefer automatic HTTPS redirects.
+
+```caddyfile
+http://test.example.com, https://test.example.com {
+    header {
+        Cache-Control "no-store"
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer
+    }
+
+    handle /style.css {
+        root * /var/www/testpage
+        file_server
+    }
+
+    @diagnostics path / /index.html /index.shtml /ip.txt /full.txt
+    handle @diagnostics {
+        root * /var/www/testpage/caddy
+
+        # Do not let static file preconditions or ranges bypass rendering.
+        request_header -If-None-Match
+        request_header -If-Modified-Since
+        request_header -If-Match
+        request_header -If-Unmodified-Since
+        request_header -If-Range
+        request_header -Range
+
+        header {
+            -ETag
+            -Last-Modified
+        }
+
+        rewrite /index.shtml /index.html
+        templates
+        file_server
+    }
+
+    handle {
+        respond 404
+    }
+}
+```
+
+The displayed client address honors Caddy's [trusted proxy configuration](https://caddyserver.com/docs/caddyfile/options#trusted-proxies); the connected peer is shown separately. Without trusted proxies, both refer to the direct connection. TLS details (including the negotiated key exchange, ALPN, ECH acceptance and session resumption) describe the connection **terminated at Caddy**, not a TLS connection at a preceding CDN or proxy. A hybrid group such as X25519MLKEM768 indicates hybrid post-quantum key exchange, not post-quantum authentication. ECH acceptance is a yes/no result; enabling [ECH](https://caddyserver.com/docs/automatic-https#encrypted-clienthello) and publishing its DNS configuration is separate from displaying it. Reverse DNS and cipher key length are not included. No external API or JavaScript is needed.
+
+HTML values from request data are explicitly escaped, and the text endpoints remain plain text. The configuration restricts template processing to those diagnostic paths and prevents caching and conditional static-file responses. Disable any overriding cache policy at an upstream CDN or proxy.
+
 ## You can test it here:
 
 https://test.matthiashille.com 
