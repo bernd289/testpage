@@ -6,7 +6,7 @@ this is an alternative to http://test.schrimpe.de/
 
 ### Apache
 
-1. Enable [mod_include](https://httpd.apache.org/docs/2.4/mod/mod_include.html) (SSI). The supplied `apache/.htaccess` enables SSI with `IncludesNOEXEC`: the page can read variables but does not need SSI command execution. Enable the usual `mod_mime`, `mod_dir` and `mod_alias` modules; `mod_headers` is used for cache-control headers when available.
+1. Enable [mod_include](https://httpd.apache.org/docs/2.4/mod/mod_include.html) (SSI). The supplied `apache/.htaccess` enables SSI with `IncludesNOEXEC`: the page can read variables but does not need SSI command execution. Enable the usual `mod_mime`, `mod_dir` and `mod_alias` modules, plus `mod_headers` for the diagnostic cache-control and JSON content-type protection headers.
 
 2. Point each testpage virtual host at the `apache/` subdirectory. Existing installations must update their document root after upgrading; the public URLs stay the same. Alias the shared stylesheet from the repository root. Enable reverse DNS lookups only in the virtual host(s) serving testpage. Leave the main server's `HostnameLookups` setting at its default (`Off`) to avoid extra DNS lookups for unrelated sites.
 
@@ -86,6 +86,12 @@ server {
         ssi_types text/plain;
     }
 
+    location = /json {
+        default_type application/json;
+        ssi on;
+        ssi_types application/json;
+    }
+
     location = /style.css {
         alias /var/www/testpage/style.css;
     }
@@ -109,25 +115,25 @@ Missing or empty variables are shown as unavailable (ALPN may simply not have be
 
 #### Cache protection
 
-Diagnostic responses contain request-specific data such as the client's IP address. The example disables caching for this site, including both plain-text endpoints.
+Diagnostic responses contain request-specific data such as the client's IP address. The example disables caching for this site, including the plain-text and JSON endpoints.
 
 The `no-store` directive instructs browsers and shared caches not to store these responses. The other directives retain compatibility with older clients and prevent inherited expiry settings or static-file validators from interfering with the diagnostic output. If you also configure `add_header` in a nested location, ensure the cache headers are still inherited or repeat them there; retain any required security headers defined at a higher level. Disable caching for this site at any reverse proxy or CDN that overrides the origin's cache policy.
 
 After validating your configuration with `nginx -t` and reloading Nginx, check the response headers (substitute your own hostname):
 
 ```shell
-for path in / /ip.txt /full.txt; do
+for path in / /ip.txt /full.txt /json; do
     curl -sSI "https://test.example.com$path"
 done
 ```
 
-Each response should include `Cache-Control` with `no-store` and should not include an `ETag`.
+Each response should include `Cache-Control` with `no-store` and should not include an `ETag`. Send an unconditional GET to retrieve the current diagnostics: Nginx can still respond with `304 Not Modified` to `If-None-Match: *` according to HTTP semantics, even without an ETag.
 
 ### Caddy
 
 Use a standard [Caddy](https://caddyserver.com/) build compiled with Go 1.25 or newer (check `caddy build-info`). The native [templates handler](https://caddyserver.com/docs/caddyfile/directives/templates) renders client diagnostics and accesses Go's TLS connection state without a separate application or custom plugin.
 
-The templates are in `caddy/`. The following Caddyfile site block keeps the original URLs (`/`, `/index.shtml`, `/ip.txt`, `/full.txt`, and `/style.css`). Change the hostname and repository path to match your deployment. Both HTTP and HTTPS are explicitly enabled so that unencrypted connections can be tested too; remove the HTTP site address if you prefer automatic HTTPS redirects.
+The templates are in `caddy/`. The following Caddyfile site block keeps the original URLs (`/`, `/index.shtml`, `/ip.txt`, `/full.txt`, `/json`, and `/style.css`). Change the hostname and repository path to match your deployment. Both HTTP and HTTPS are explicitly enabled so that unencrypted connections can be tested too; remove the HTTP site address if you prefer automatic HTTPS redirects.
 
 ```caddyfile
 http://test.example.com, https://test.example.com {
@@ -142,7 +148,7 @@ http://test.example.com, https://test.example.com {
         file_server
     }
 
-    @diagnostics path / /index.html /index.shtml /ip.txt /full.txt
+    @diagnostics path / /index.html /index.shtml /ip.txt /full.txt /json
     handle @diagnostics {
         root * /var/www/testpage/caddy
 
@@ -160,7 +166,10 @@ http://test.example.com, https://test.example.com {
         }
 
         rewrite /index.shtml /index.html
-        templates
+        rewrite /json /diagnostics.json
+        templates {
+            mime text/html text/plain application/json
+        }
         file_server
     }
 
@@ -173,6 +182,44 @@ http://test.example.com, https://test.example.com {
 The displayed client address honors Caddy's [trusted proxy configuration](https://caddyserver.com/docs/caddyfile/options#trusted-proxies); the connected peer is shown separately. Without trusted proxies, both refer to the direct connection. TLS details (including the negotiated key exchange, ALPN, ECH acceptance and session resumption) describe the connection **terminated at Caddy**, not a TLS connection at a preceding CDN or proxy. A hybrid group such as X25519MLKEM768 indicates hybrid post-quantum key exchange, not post-quantum authentication. ECH acceptance is a yes/no result; enabling [ECH](https://caddyserver.com/docs/automatic-https#encrypted-clienthello) and publishing its DNS configuration is separate from displaying it. Reverse DNS and cipher key length are not included. No external API or JavaScript is needed.
 
 HTML values from request data are explicitly escaped, and the text endpoints remain plain text. The configuration restricts template processing to those diagnostic paths and prevents caching and conditional static-file responses. Disable any overriding cache policy at an upstream CDN or proxy.
+
+## JSON endpoint
+
+All three server setups above expose `/json` with `Content-Type: application/json` and link to it from the HTML page. It returns a request-scoped diagnostic object:
+
+```json
+{
+  "client_ip": "192.0.2.1",
+  "ip_version": 4,
+  "server_ip": "192.0.2.2",
+  "server_port": 443,
+  "http_version": "HTTP/2.0",
+  "tls": {
+    "enabled": true,
+    "version": "TLSv1.3",
+    "cipher": "TLS_AES_256_GCM_SHA384",
+    "sni_percent_encoded": "test.example.com"
+  },
+  "request_percent_encoded": {
+    "host": "test.example.com",
+    "method": "GET",
+    "user_agent": "Example%20Agent",
+    "connection": null,
+    "accept_language": "en",
+    "accept": "*/*"
+  }
+}
+```
+
+The connection fields are reported by the web server; HTTP and TLS version names can differ between implementations. `tls.enabled` is false for cleartext HTTP and the remaining TLS fields are null. Absent optional values are also null rather than diagnostic display strings. As on the HTML page, TLS refers to the connection terminated at the serving web server; `client_ip` uses that server's configured trusted-proxy logic.
+
+Apache and Nginx SSI cannot JSON-escape arbitrary client-provided strings. The `request_percent_encoded` object and `tls.sni_percent_encoded` therefore explicitly contain percent-encoded strings (decode them once as URI percent escapes, **not** form encoding; literal `+` stays a plus). Caddy follows the same contract with its native JSON encoder. This preserves arbitrary request values without interpreting quotation marks, backslashes, controls or non-ASCII bytes as JSON syntax; servers may escape different safe characters. Missing or empty values are null. No extra runtime or plugin is needed.
+
+For example, to read the JSON:
+
+```shell
+curl -fsS https://test.example.com/json | jq .
+```
 
 ## You can test it here:
 

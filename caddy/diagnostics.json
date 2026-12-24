@@ -1,0 +1,22 @@
+{{- define "percentEncoded" -}}{{ if . }}{{ . | urlquery | replace "+" "%20" | toJson }}{{ else }}null{{ end }}{{- end -}}
+{
+  "client_ip": {{ .RemoteIP | toJson }},
+  "ip_version": {{ if contains ":" .RemoteIP }}6{{ else }}4{{ end }},
+  "server_ip": {{ ph "http.request.local.host" | toJson }},
+  "server_port": {{ ph "http.request.local.port" | int | toJson }},
+  "http_version": {{ .Req.Proto | toJson }},
+  "tls": {
+    "enabled": {{ if .Req.TLS }}true{{ else }}false{{ end }},
+    "version": {{ if .Req.TLS }}{{ ph "http.request.tls.version" | toJson }}{{ else }}null{{ end }},
+    "cipher": {{ if .Req.TLS }}{{ ph "http.request.tls.cipher_suite" | toJson }}{{ else }}null{{ end }},
+    "sni_percent_encoded": {{ if .Req.TLS }}{{ template "percentEncoded" .Req.TLS.ServerName }}{{ else }}null{{ end }}
+  },
+  "request_percent_encoded": {
+    "host": {{ template "percentEncoded" .Req.Host }},
+    "method": {{ template "percentEncoded" .Req.Method }},
+    "user_agent": {{ template "percentEncoded" .Req.UserAgent }},
+    "connection": {{ template "percentEncoded" (.Req.Header.Get "Connection") }},
+    "accept_language": {{ template "percentEncoded" (.Req.Header.Get "Accept-Language") }},
+    "accept": {{ template "percentEncoded" (.Req.Header.Get "Accept") }}
+  }
+}

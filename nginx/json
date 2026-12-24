@@ -1,0 +1,21 @@
+{
+  "client_ip": "<!--# echo var="remote_addr" encoding="none" -->",
+  "ip_version": <!--# if expr="$ipversion = IPv6" -->6<!--# else -->4<!--# endif -->,
+  "server_ip": "<!--# echo var="server_addr" encoding="none" -->",
+  "server_port": <!--# if expr="$server_port" --><!--# echo var="server_port" encoding="none" --><!--# else -->null<!--# endif -->,
+  "http_version": <!--# if expr="$server_protocol" -->"<!--# echo var="server_protocol" encoding="none" -->"<!--# else -->null<!--# endif -->,
+  "tls": {
+    "enabled": <!--# if expr="$https" -->true<!--# else -->false<!--# endif -->,
+    "version": <!--# if expr="$ssl_protocol" -->"<!--# echo var="ssl_protocol" encoding="none" -->"<!--# else -->null<!--# endif -->,
+    "cipher": <!--# if expr="$ssl_cipher" -->"<!--# echo var="ssl_cipher" encoding="none" -->"<!--# else -->null<!--# endif -->,
+    "sni_percent_encoded": <!--# if expr="$ssl_server_name" -->"<!--# echo var="ssl_server_name" encoding="url" -->"<!--# else -->null<!--# endif -->
+  },
+  "request_percent_encoded": {
+    "host": <!--# if expr="$http_host" -->"<!--# echo var="http_host" encoding="url" -->"<!--# else -->null<!--# endif -->,
+    "method": <!--# if expr="$request_method" -->"<!--# echo var="request_method" encoding="url" -->"<!--# else -->null<!--# endif -->,
+    "user_agent": <!--# if expr="$http_user_agent" -->"<!--# echo var="http_user_agent" encoding="url" -->"<!--# else -->null<!--# endif -->,
+    "connection": <!--# if expr="$http_connection" -->"<!--# echo var="http_connection" encoding="url" -->"<!--# else -->null<!--# endif -->,
+    "accept_language": <!--# if expr="$http_accept_language" -->"<!--# echo var="http_accept_language" encoding="url" -->"<!--# else -->null<!--# endif -->,
+    "accept": <!--# if expr="$http_accept" -->"<!--# echo var="http_accept" encoding="url" -->"<!--# else -->null<!--# endif -->
+  }
+}

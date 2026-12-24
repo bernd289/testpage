@@ -66,7 +66,7 @@
 			<span class="mark_blue"><!--#echo var="HTTP_ACCEPT" --></span>
 		</p>
 		<p>
-			as plain text <a class="mark_blue" href="full.txt">full.txt</a> (<a class="mark_blue" href="ip.txt">ip.txt</a>)
+			as plain text <a class="mark_blue" href="full.txt">full.txt</a> (<a class="mark_blue" href="ip.txt">ip.txt</a>) | <a class="mark_blue" href="json">JSON</a>
 		</p>
 	</main>
 	<footer id="forkongithub"><a href="https://github.com/bernd289/testpage">Fork me on GitHub</a></footer>

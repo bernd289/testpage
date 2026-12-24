@@ -5,6 +5,14 @@ AddHandler server-parsed .shtml
 AddHandler server-parsed .txt
 Options +IncludesNOEXEC
 
+<Files "json">
+    ForceType application/json
+    SetHandler server-parsed
+    <IfModule mod_headers.c>
+        Header always set X-Content-Type-Options nosniff
+    </IfModule>
+</Files>
+
 FileETag None
 <ifModule mod_headers.c>
     Header unset ETag
