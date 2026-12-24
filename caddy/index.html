@@ -7,41 +7,59 @@
 	<link rel="stylesheet" href="/style.css">
 </head>
 <body>
-	{{ if .Req.TLS }}
-		<span class="mark_green">{{ ph "http.request.tls.version" | html }} ({{ ph "http.request.tls.cipher_suite" | html }} SNI={{ .Req.TLS.ServerName | html }}) encrypted</span>
-	{{ else }}
-		<span class="mark_red">unencrypted</span>
-	{{ end }}
-	{{ if contains ":" .RemoteIP }}<span class="mark_green">IPv6</span>{{ else }}<span class="mark_red">IPv4</span>{{ end }} request
-	<br>
-	from <a class="mark_blue" href="https://apps.db.ripe.net/db-web-ui/query?searchtext={{ .RemoteIP | urlquery | html }}">{{ .RemoteIP | html }}</a>
-	<br>
-	connected peer <span class="mark_blue">{{ .Req.RemoteAddr | html }}</span>
-	<br>
-	to <span class="mark_blue">{{ ph "http.request.local" | html }}</span> <b>({{ .Req.Host | html }})</b>
-	<br>
-	{{ $time := now }}at <span class="mark_blue">{{ $time.Format "2006-01-02 15:04:05 MST" }} ({{ $time.UTC.Format "2006-01-02 15:04:05 MST" }})</span>
-	<br>
-	using <span class="mark_blue">{{ .Req.UserAgent | html }}</span>
-	<br>
-	with <span class="mark_blue">{{ .Req.Proto | html }}</span> using request-method <span class="mark_blue">{{ .Req.Method | html }}</span>
-	<br>
-	Connection header: <span class="mark_blue">{{ .Req.Header.Get "Connection" | default "(not sent)" | html }}</span>
-	<br>
-	preferring <span class="mark_blue">{{ .Req.Header.Get "Accept-Language" | html }}</span>
-	<br>
-	while generally accepting <span class="mark_blue">{{ .Req.Header.Get "Accept" | html }}</span>
-	{{ with .Req.TLS }}
-		<br><br>
-		Key exchange: <span class="mark_blue">{{ if .CurveID }}{{ .CurveID | html }}{{ else }}(not available){{ end }}</span>
-		<br>
-		ALPN: <span class="mark_blue">{{ .NegotiatedProtocol | default "(not negotiated)" | html }}</span>
-		<br>
-		ECH accepted: {{ if .ECHAccepted }}<span class="mark_green">yes</span>{{ else }}<span class="mark_blue">no</span>{{ end }}
-		<br>
-		Session resumed: <span class="mark_blue">{{ .DidResume }}</span>
-	{{ end }}
-	<br><br><br>
-	<span id="forkongithub"><a href="https://github.com/bernd289/testpage">Fork me on GitHub</a></span>
+	<main aria-label="Connection diagnostics">
+		<p>
+			{{ if .Req.TLS }}
+				<span class="mark_green">{{ ph "http.request.tls.version" | html }} ({{ ph "http.request.tls.cipher_suite" | html }} SNI={{ .Req.TLS.ServerName | html }}) encrypted</span>
+			{{ else }}
+				<span class="mark_red">unencrypted</span>
+			{{ end }}
+			{{ if contains ":" .RemoteIP }}<span class="mark_green">IPv6</span>{{ else }}<span class="mark_red">IPv4</span>{{ end }} request
+		</p>
+		<p>
+			from <a class="mark_blue" href="https://apps.db.ripe.net/db-web-ui/query?searchtext={{ .RemoteIP | urlquery | html }}">{{ .RemoteIP | html }}</a>
+		</p>
+		<p>
+			connected peer <span class="mark_blue">{{ .Req.RemoteAddr | html }}</span>
+		</p>
+		<p>
+			to <span class="mark_blue">{{ ph "http.request.local" | html }}</span> <b>({{ .Req.Host | html }})</b>
+		</p>
+		<p>
+			{{ $time := now }}at <span class="mark_blue">{{ $time.Format "2006-01-02 15:04:05 MST" }} ({{ $time.UTC.Format "2006-01-02 15:04:05 MST" }})</span>
+		</p>
+		<p>
+			using <span class="mark_blue">{{ .Req.UserAgent | html }}</span>
+		</p>
+		<p>
+			with <span class="mark_blue">{{ .Req.Proto | html }}</span> using request-method <span class="mark_blue">{{ .Req.Method | html }}</span>
+		</p>
+		<p>
+			Connection header: <span class="mark_blue">{{ .Req.Header.Get "Connection" | default "(not sent)" | html }}</span>
+		</p>
+		<p>
+			preferring <span class="mark_blue">{{ .Req.Header.Get "Accept-Language" | html }}</span>
+		</p>
+		<p>
+			while generally accepting <span class="mark_blue">{{ .Req.Header.Get "Accept" | html }}</span>
+		</p>
+		{{ with .Req.TLS }}
+		<section class="tls-details" aria-label="TLS details">
+			<p>
+				Key exchange: <span class="mark_blue">{{ if .CurveID }}{{ .CurveID | html }}{{ else }}(not available){{ end }}</span>
+			</p>
+			<p>
+				ALPN: <span class="mark_blue">{{ .NegotiatedProtocol | default "(not negotiated)" | html }}</span>
+			</p>
+			<p>
+				ECH accepted: {{ if .ECHAccepted }}<span class="mark_green">yes</span>{{ else }}<span class="mark_blue">no</span>{{ end }}
+			</p>
+			<p>
+				Session resumed: <span class="mark_blue">{{ .DidResume }}</span>
+			</p>
+		</section>
+		{{ end }}
+	</main>
+	<footer id="forkongithub"><a href="https://github.com/bernd289/testpage">Fork me on GitHub</a></footer>
 </body>
 </html>
