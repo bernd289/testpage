@@ -6,18 +6,30 @@ this is an alternative to http://test.schrimpe.de/
 
 ### Apache
 
-1. Activate SSI in Apache: https://httpd.apache.org/docs/current/mod/mod_include.html
+1. Enable [mod_include](https://httpd.apache.org/docs/2.4/mod/mod_include.html) (SSI). The supplied `.htaccess` enables SSI with `IncludesNOEXEC`: the page can read variables but does not need SSI command execution. Enable the usual `mod_mime` and `mod_dir` modules; `mod_headers` is used for cache-control headers when available.
 
+2. Enable reverse DNS lookups only in the virtual host(s) serving testpage. Leave the main server's `HostnameLookups` setting at its default (`Off`) to avoid extra DNS lookups for unrelated sites.
 
-2. Activate Hostname Lookup in Apache.
+   Add the following inside each testpage HTTP or HTTPS virtual host, adjusting the directory to match your document root:
 
-Therefore change the following line from "Off" to "On" in the main apache2 conf, e.g. on Ubuntu
+   ```apache
+   HostnameLookups On
 
-Original:
-`HostnameLookups Off`
+   <Directory "/var/www/testpage">
+       Require all granted
+       AllowOverride FileInfo Indexes Options=IncludesNOEXEC
+   </Directory>
+   ```
 
-Change to:
-`HostnameLookups On`
+   The lookup populates `REMOTE_HOST` when a reverse DNS name is available. See [HostnameLookups](https://httpd.apache.org/docs/2.4/mod/core.html#hostnamelookups).
+
+3. For HTTPS, enable `mod_ssl`, configure the TLS certificate and key as usual, and add this inside the testpage HTTPS virtual host:
+
+   ```apache
+   SSLOptions +StdEnvVars
+   ```
+
+   This makes the TLS details used by the SSI templates available: `SSL_PROTOCOL`, `SSL_CIPHER` and `SSL_CIPHER_USEKEYSIZE`. `HTTPS` and `SSL_TLS_SNI` do not require `StdEnvVars` (SNI may be empty if the client did not send it). These fields describe TLS terminating at Apache, not a connection terminated by an upstream proxy. See [SSLOptions](https://httpd.apache.org/docs/2.4/mod/mod_ssl.html#ssloptions).
 
 ### Nginx
 
