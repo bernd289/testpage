@@ -21,6 +21,24 @@
 			<!--# endif -->
 			request
 		</p>
+		<!--# if expr="$ssl_curve = 0x11eb" --><!--# set var="testpage_tls_curve" value="SecP256r1MLKEM768 (0x11eb)" --><!--# elif expr="$ssl_curve = 0x11ec" --><!--# set var="testpage_tls_curve" value="X25519MLKEM768 (0x11ec)" --><!--# elif expr="$ssl_curve = 0x11ed" --><!--# set var="testpage_tls_curve" value="SecP384r1MLKEM1024 (0x11ed)" --><!--# elif expr="$ssl_curve" --><!--# set var="testpage_tls_curve" value="$ssl_curve" --><!--# else --><!--# set var="testpage_tls_curve" value="(not available)" --><!--# endif -->
+		<!--# if expr="$ssl_session_reused = r" --><!--# set var="testpage_tls_resumed" value="true" --><!--# elif expr="$ssl_session_reused = ." --><!--# set var="testpage_tls_resumed" value="false" --><!--# else --><!--# set var="testpage_tls_resumed" value="(not available)" --><!--# endif -->
+		<!--# if expr="$https" -->
+		<section class="tls-details" aria-label="TLS details">
+			<p>
+				Key exchange: <span class="mark_blue"><!--# echo var="testpage_tls_curve" encoding="entity" --></span>
+			</p>
+			<p>
+				ALPN: <span class="mark_blue"><!--# echo var="ssl_alpn_protocol" encoding="entity" default="(not negotiated or unavailable)" --></span>
+			</p>
+			<p>
+				ECH status: <span class="mark_blue"><!--# echo var="ssl_ech_status" encoding="entity" default="(not available)" --></span>
+			</p>
+			<p>
+				Session resumed: <span class="mark_blue"><!--# echo var="testpage_tls_resumed" encoding="entity" --></span>
+			</p>
+		</section>
+		<!--# endif -->
 		<p>
 			from
 			<span class="mark_blue">

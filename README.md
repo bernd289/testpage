@@ -96,6 +96,17 @@ The example uses `http2 on` (Nginx 1.25.1+ with the HTTP/2 module). On older Ngi
 
 SSI automatically processes HTML; `ssi_types text/plain` also enables it for both text endpoints. HTML values are entity-encoded, including request headers, while the text endpoints return plain text without HTML encoding. The Nginx templates omit TLS cipher key length and indicate that reverse DNS is unavailable because Nginx does not provide equivalent built-in variables for these fields.
 
+#### TLS diagnostics
+
+The HTML page and `/full.txt` report the parameters of the TLS connection terminated at Nginx (not a TLS connection at a preceding CDN or proxy). These additional diagnostics use [Nginx's built-in SSL variables](https://nginx.org/en/docs/http/ngx_http_ssl_module.html#variables):
+
+- **Key exchange**: `$ssl_curve` (Nginx 1.21.5+, OpenSSL 3.0+), the negotiated group, not the list advertised by the client. A hybrid group such as X25519MLKEM768 indicates hybrid post-quantum key exchange, not post-quantum authentication; older builds may report a group as a hexadecimal identifier. The three standardized ECDHE-MLKEM hybrid groups defined in [RFC 10024](https://www.rfc-editor.org/rfc/rfc10024.html) are also labelled by name when returned as their numeric identifiers.
+- **ALPN**: `$ssl_alpn_protocol` (Nginx 1.21.4+), the protocol selected in the TLS handshake, if any.
+- **Session resumed**: `$ssl_session_reused` (Nginx 1.5.11+), reported as true for a resumed TLS session and false for a new one.
+- **ECH status**: `$ssl_ech_status` (Nginx 1.29.4+, OpenSSL 4.0+). `SUCCESS` indicates accepted ECH; `GREASE` is not accepted ECH. Other possible results are `FAILED`, `BACKEND` and `NOT_TRIED`, displayed as reported by Nginx.
+
+Missing or empty variables are shown as unavailable (ALPN may simply not have been negotiated). Older Nginx/OpenSSL versions continue to work without changing the site configuration. The diagnostics do not enable ECH, PQC or any other TLS setting by themselves.
+
 #### Cache protection
 
 Diagnostic responses contain request-specific data such as the client's IP address. The example disables caching for this site, including both plain-text endpoints.
