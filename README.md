@@ -6,16 +6,24 @@ this is an alternative to http://test.schrimpe.de/
 
 ### Apache
 
-1. Enable [mod_include](https://httpd.apache.org/docs/2.4/mod/mod_include.html) (SSI). The supplied `.htaccess` enables SSI with `IncludesNOEXEC`: the page can read variables but does not need SSI command execution. Enable the usual `mod_mime` and `mod_dir` modules; `mod_headers` is used for cache-control headers when available.
+1. Enable [mod_include](https://httpd.apache.org/docs/2.4/mod/mod_include.html) (SSI). The supplied `apache/.htaccess` enables SSI with `IncludesNOEXEC`: the page can read variables but does not need SSI command execution. Enable the usual `mod_mime`, `mod_dir` and `mod_alias` modules; `mod_headers` is used for cache-control headers when available.
 
-2. Enable reverse DNS lookups only in the virtual host(s) serving testpage. Leave the main server's `HostnameLookups` setting at its default (`Off`) to avoid extra DNS lookups for unrelated sites.
+2. Point each testpage virtual host at the `apache/` subdirectory. Existing installations must update their document root after upgrading; the public URLs stay the same. Alias the shared stylesheet from the repository root. Enable reverse DNS lookups only in the virtual host(s) serving testpage. Leave the main server's `HostnameLookups` setting at its default (`Off`) to avoid extra DNS lookups for unrelated sites.
 
    Add the following inside each testpage HTTP or HTTPS virtual host, adjusting the directory to match your document root:
 
    ```apache
+   DocumentRoot "/var/www/testpage/apache"
    HostnameLookups On
 
+   Alias "/style.css" "/var/www/testpage/style.css"
    <Directory "/var/www/testpage">
+       <Files "style.css">
+           Require all granted
+       </Files>
+   </Directory>
+
+   <Directory "/var/www/testpage/apache">
        Require all granted
        AllowOverride FileInfo Indexes Options=IncludesNOEXEC
    </Directory>
@@ -65,6 +73,12 @@ server {
         text/css css;
     }
 
+    expires off;
+    etag off;
+    if_modified_since off;
+    add_header Cache-Control "no-store, no-cache, max-age=0, must-revalidate" always;
+    add_header Pragma "no-cache" always;
+    add_header Expires "Thu, 01 Jan 1970 00:00:00 GMT" always;
     add_header X-Content-Type-Options nosniff always;
 
     location / {
@@ -81,6 +95,22 @@ server {
 The example uses `http2 on` (Nginx 1.25.1+ with the HTTP/2 module). On older Nginx versions, use the `http2` parameter on the TLS `listen` directives instead, or omit HTTP/2 if the module is unavailable.
 
 SSI automatically processes HTML; `ssi_types text/plain` also enables it for both text endpoints. HTML values are entity-encoded, including request headers, while the text endpoints return plain text without HTML encoding. The Nginx templates omit TLS cipher key length and indicate that reverse DNS is unavailable because Nginx does not provide equivalent built-in variables for these fields.
+
+#### Cache protection
+
+Diagnostic responses contain request-specific data such as the client's IP address. The example disables caching for this site, including both plain-text endpoints.
+
+The `no-store` directive instructs browsers and shared caches not to store these responses. The other directives retain compatibility with older clients and prevent inherited expiry settings or static-file validators from interfering with the diagnostic output. If you also configure `add_header` in a nested location, ensure the cache headers are still inherited or repeat them there; retain any required security headers defined at a higher level. Disable caching for this site at any reverse proxy or CDN that overrides the origin's cache policy.
+
+After validating your configuration with `nginx -t` and reloading Nginx, check the response headers (substitute your own hostname):
+
+```shell
+for path in / /ip.txt /full.txt; do
+    curl -sSI "https://test.example.com$path"
+done
+```
+
+Each response should include `Cache-Control` with `no-store` and should not include an `ETag`.
 
 ### Caddy
 
@@ -142,28 +172,3 @@ https://test.mazdermind.de
 (IPv4 only: https://test4.mazdermind.de IPv6 only: https://test6.mazdermind.de)
 
 https://test.dssr.ch
-
-## Disable caching (Nginx)
-
-Diagnostic responses contain request-specific data such as the client's IP address. Add the following directives inside the testpage `server` block (not globally in the `http` block). This applies to the HTML page and the `ip.txt` and `full.txt` endpoints.
-
-```nginx
-expires off;
-etag off;
-if_modified_since off;
-add_header Cache-Control "no-store, no-cache, max-age=0, must-revalidate" always;
-add_header Pragma "no-cache" always;
-add_header Expires "Thu, 01 Jan 1970 00:00:00 GMT" always;
-```
-
-The `no-store` directive instructs browsers and shared caches not to store these responses. The other directives retain compatibility with older clients and prevent inherited expiry settings or static-file validators from interfering with the diagnostic output. If you also configure `add_header` in a nested location, ensure the cache headers are still inherited or repeat them there; retain any required security headers defined at a higher level. Disable caching for this site at any reverse proxy or CDN that overrides the origin's cache policy.
-
-After validating your configuration with `nginx -t` and reloading Nginx, check the response headers (substitute your own hostname):
-
-```shell
-for path in / /ip.txt /full.txt; do
-    curl -sSI "https://test.example.com$path"
-done
-```
-
-Each response should include `Cache-Control` with `no-store` and should not include an `ETag`.

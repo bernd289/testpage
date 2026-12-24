@@ -3,11 +3,11 @@ from {{ .RemoteIP }}
 connected peer {{ .Req.RemoteAddr }}
 to {{ ph "http.request.local" }} ({{ .Req.Host }})
 {{ $time := now -}}at Local Time: {{ $time.Format "2006-01-02 15:04:05 MST" }}, GMT: {{ $time.UTC.Format "2006-01-02 15:04:05 MST" }}
-using {{ .Req.UserAgent }}
+using {{ .Req.UserAgent | default "(not sent)" }}
 with {{ .Req.Proto }} using request-method {{ .Req.Method }}
 Connection header: {{ .Req.Header.Get "Connection" | default "(not sent)" }}
-preferring {{ .Req.Header.Get "Accept-Language" }}
-while generally accepting {{ .Req.Header.Get "Accept" }}
+preferring {{ .Req.Header.Get "Accept-Language" | default "(not sent)" }}
+while generally accepting {{ .Req.Header.Get "Accept" | default "(not sent)" }}
 {{- with .Req.TLS }}
 Key exchange: {{ if .CurveID }}{{ .CurveID }}{{ else }}(not available){{ end }}
 ALPN: {{ .NegotiatedProtocol | default "(not negotiated)" }}
