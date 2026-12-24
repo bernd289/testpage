@@ -80,3 +80,28 @@ https://test.mazdermind.de
 (IPv4 only: https://test4.mazdermind.de IPv6 only: https://test6.mazdermind.de)
 
 https://test.dssr.ch
+
+## Disable caching (Nginx)
+
+Diagnostic responses contain request-specific data such as the client's IP address. Add the following directives inside the testpage `server` block (not globally in the `http` block). This applies to the HTML page and the `ip.txt` and `full.txt` endpoints.
+
+```nginx
+expires off;
+etag off;
+if_modified_since off;
+add_header Cache-Control "no-store, no-cache, max-age=0, must-revalidate" always;
+add_header Pragma "no-cache" always;
+add_header Expires "Thu, 01 Jan 1970 00:00:00 GMT" always;
+```
+
+The `no-store` directive instructs browsers and shared caches not to store these responses. The other directives retain compatibility with older clients and prevent inherited expiry settings or static-file validators from interfering with the diagnostic output. If you also configure `add_header` in a nested location, ensure the cache headers are still inherited or repeat them there; retain any required security headers defined at a higher level. Disable caching for this site at any reverse proxy or CDN that overrides the origin's cache policy.
+
+After validating your configuration with `nginx -t` and reloading Nginx, check the response headers (substitute your own hostname):
+
+```shell
+for path in / /ip.txt /full.txt; do
+    curl -sSI "https://test.example.com$path"
+done
+```
+
+Each response should include `Cache-Control` with `no-store` and should not include an `ETag`.
