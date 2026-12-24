@@ -3,7 +3,7 @@ DirectoryIndex index.shtml
 AddType text/html .shtml
 AddHandler server-parsed .shtml
 AddHandler server-parsed .txt
-Options +Includes
+Options +IncludesNOEXEC
 
 FileETag None
 <ifModule mod_headers.c>
