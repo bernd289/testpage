@@ -1,5 +1,9 @@
 <!--# if expr="$https" --><!--# echo var="ssl_protocol" encoding="none" --> (<!--# echo var="ssl_cipher" encoding="none" --> SNI=<!--# echo var="ssl_server_name" encoding="none" default="(none)" -->) encrypted<!--# else -->unencrypted<!--# endif --> <!--# echo var="ipversion" encoding="none" --> request
-from <!--# echo var="remote_addr" encoding="none" -->:<!--# echo var="remote_port" encoding="none" --> (reverse DNS unavailable)
+<!--# if expr="$ssl_curve = 0x11eb" --><!--# set var="testpage_tls_curve" value="SecP256r1MLKEM768 (0x11eb)" --><!--# elif expr="$ssl_curve = 0x11ec" --><!--# set var="testpage_tls_curve" value="X25519MLKEM768 (0x11ec)" --><!--# elif expr="$ssl_curve = 0x11ed" --><!--# set var="testpage_tls_curve" value="SecP384r1MLKEM1024 (0x11ed)" --><!--# elif expr="$ssl_curve" --><!--# set var="testpage_tls_curve" value="$ssl_curve" --><!--# else --><!--# set var="testpage_tls_curve" value="(not available)" --><!--# endif --><!--# if expr="$ssl_session_reused = r" --><!--# set var="testpage_tls_resumed" value="true" --><!--# elif expr="$ssl_session_reused = ." --><!--# set var="testpage_tls_resumed" value="false" --><!--# else --><!--# set var="testpage_tls_resumed" value="(not available)" --><!--# endif --><!--# if expr="$https" -->Key exchange: <!--# echo var="testpage_tls_curve" encoding="none" -->
+ALPN: <!--# echo var="ssl_alpn_protocol" encoding="none" default="(not negotiated or unavailable)" -->
+ECH status: <!--# echo var="ssl_ech_status" encoding="none" default="(not available)" -->
+Session resumed: <!--# echo var="testpage_tls_resumed" encoding="none" -->
+<!--# endif -->from <!--# echo var="remote_addr" encoding="none" -->:<!--# echo var="remote_port" encoding="none" --> (reverse DNS unavailable)
 to <!--# echo var="server_addr" encoding="none" -->:<!--# echo var="server_port" encoding="none" --> (<!--# echo var="host" encoding="none" -->)
 at Local Time: <!--# echo var="date_local" encoding="none" -->, GMT: <!--# echo var="date_gmt" encoding="none" -->
 using <!--# echo var="http_user_agent" encoding="none" default="(not sent)" -->
