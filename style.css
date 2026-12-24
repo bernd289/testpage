@@ -4,6 +4,21 @@ html, body {
 	background-color: white;
 	color: black;
 }
+/* Keep the compact terminal-style layout while allowing long diagnostics to wrap. */
+:root {
+	color-scheme: light dark;
+}
+main {
+	overflow-wrap: anywhere;
+}
+main p {
+	margin: 0;
+}
+.tls-details {
+	margin-block-start: 1em;
+	margin-block-start: 1lh;
+}
+
 .flag1, .flag2on, .flag3ipv4, .flag4ipv6, .flag5, .flag6 {
 	display: none;
 }
@@ -33,6 +48,10 @@ html, body {
 	}
 }
 
+#forkongithub {
+	margin-block-start: 2em;
+	margin-block-start: 2lh;
+}
 #forkongithub a{
     background:black;
     color:white;
@@ -44,11 +63,25 @@ html, body {
     font-size:1rem;
     line-height:2rem;
     position:relative;
-    transition:0.5s;
 }
 #forkongithub a:hover{
     background:black;
     color:white;
+}
+
+#forkongithub a:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: -3px;
+}
+
+@media screen and (max-width:799px) {
+	#forkongithub a {
+		display: inline-block;
+		box-sizing: border-box;
+		max-width: 100%;
+		padding-inline: min(40px, 10vw);
+		overflow-wrap: anywhere;
+	}
 }
 
 @media screen and (min-width:800px){
@@ -61,16 +94,14 @@ html, body {
         overflow:hidden;
         height:200px;
         z-index:9999;
+        pointer-events: none;
 	}
     #forkongithub a{
         width:200px;
         position:absolute;
+        pointer-events: auto;
         top:100px;
         right:-60px;
         transform:rotate(-45deg);
-        -webkit-transform:rotate(-45deg);
-        -ms-transform:rotate(-45deg);
-        -moz-transform:rotate(-45deg);
-        -o-transform:rotate(-45deg);
     }
 }

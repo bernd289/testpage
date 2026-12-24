@@ -1,54 +1,66 @@
-<html>
+<!doctype html>
+<html lang="en">
 <head>
-	<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title><!--# echo var="host" encoding="entity" --></title>
-	<link type="text/css" rel="stylesheet" href="style.css">
+	<link rel="stylesheet" href="style.css">
 </head>
 <body>
-	<!--# if expr="$https" -->
-		<span class="mark_green"><!--# echo var="ssl_protocol" encoding="entity" --> (<!--# echo var="ssl_cipher" encoding="entity" --> SNI=<!--# echo var="ssl_server_name" encoding="entity" default="(none)" -->) encrypted</span>
-	<!--# else -->
-		<span class="mark_red">unencrypted</span>
-	<!--# endif -->
-	<!--# if expr="$ipversion = IPv6" -->
-		<span class="mark_green">IPv6</span>
-	<!--# else -->
-		<span class="mark_red">IPv4</span>
-	<!--# endif -->
-	request
-	<br>
-	from
-	<span class="mark_blue">
-		<a class="mark_blue" href="https://apps.db.ripe.net/db-web-ui/query?searchtext=<!--# echo var="remote_addr" encoding="url" -->"><!--# echo var="remote_addr" encoding="entity" --></a>:<!--# echo var="remote_port" encoding="entity" -->
-	</span>
-	(reverse DNS unavailable)
-	<br>
-	to
-	<span class="mark_blue">
-		<a class="mark_blue" href="https://apps.db.ripe.net/db-web-ui/query?searchtext=<!--# echo var="server_addr" encoding="url" -->"><!--# echo var="server_addr" encoding="entity" --></a>:<!--# echo var="server_port" encoding="entity" -->
-	</span>
-	<span class="mark_green"><b> (<!--# echo var="host" encoding="entity" -->) </b></span>
-	<br>
-	at
-	<span class="mark_blue"><!--# echo var="date_local" encoding="entity" --> (<!--# echo var="date_gmt" encoding="entity" -->)</span>
-	<br>
-	using
-	<span class="mark_blue"><!--# echo var="http_user_agent" encoding="entity" --></span>
-	<br>
-	with
-	<span class="mark_blue"><!--# echo var="server_protocol" encoding="entity" --></span>
-	using request-method
-	<span class="mark_blue"><!--# echo var="request_method" encoding="entity" --></span>
-	on
-	<span class="mark_blue"><!--# echo var="http_connection" encoding="entity" default="(not sent)" --></span>
-	connection
-	<br>
-	preferring
-	<span class="mark_blue"><!--# echo var="http_accept_language" encoding="entity" --></span>
-	<br>
-	while generally accepting
-	<span class="mark_blue"><!--# echo var="http_accept" encoding="entity" --></span>
-	<br><br><br>
-	<span id="forkongithub"><a href="https://github.com/bernd289/testpage">Fork me on GitHub</a></span>
+	<main aria-label="Connection diagnostics">
+		<p>
+			<!--# if expr="$https" -->
+				<span class="mark_green"><!--# echo var="ssl_protocol" encoding="entity" --> (<!--# echo var="ssl_cipher" encoding="entity" --> SNI=<!--# echo var="ssl_server_name" encoding="entity" default="(none)" -->) encrypted</span>
+			<!--# else -->
+				<span class="mark_red">unencrypted</span>
+			<!--# endif -->
+			<!--# if expr="$ipversion = IPv6" -->
+				<span class="mark_green">IPv6</span>
+			<!--# else -->
+				<span class="mark_red">IPv4</span>
+			<!--# endif -->
+			request
+		</p>
+		<p>
+			from
+			<span class="mark_blue">
+				<a class="mark_blue" href="https://apps.db.ripe.net/db-web-ui/query?searchtext=<!--# echo var="remote_addr" encoding="url" -->"><!--# echo var="remote_addr" encoding="entity" --></a>:<!--# echo var="remote_port" encoding="entity" -->
+			</span>
+			(reverse DNS unavailable)
+		</p>
+		<p>
+			to
+			<span class="mark_blue">
+				<a class="mark_blue" href="https://apps.db.ripe.net/db-web-ui/query?searchtext=<!--# echo var="server_addr" encoding="url" -->"><!--# echo var="server_addr" encoding="entity" --></a>:<!--# echo var="server_port" encoding="entity" -->
+			</span>
+			<span class="mark_green"><b> (<!--# echo var="host" encoding="entity" -->) </b></span>
+		</p>
+		<p>
+			at
+			<span class="mark_blue"><!--# echo var="date_local" encoding="entity" --> (<!--# echo var="date_gmt" encoding="entity" -->)</span>
+		</p>
+		<p>
+			using
+			<span class="mark_blue"><!--# echo var="http_user_agent" encoding="entity" --></span>
+		</p>
+		<p>
+			with
+			<span class="mark_blue"><!--# echo var="server_protocol" encoding="entity" --></span>
+			using request-method
+			<span class="mark_blue"><!--# echo var="request_method" encoding="entity" --></span>
+			on
+			<span class="mark_blue"><!--# echo var="http_connection" encoding="entity" default="(not sent)" --></span>
+			connection
+		</p>
+		<p>
+			preferring
+			<span class="mark_blue"><!--# echo var="http_accept_language" encoding="entity" --></span>
+		</p>
+		<p>
+			while generally accepting
+			<span class="mark_blue"><!--# echo var="http_accept" encoding="entity" --></span>
+		</p>
+	</main>
+	<footer id="forkongithub"><a href="https://github.com/bernd289/testpage">Fork me on GitHub</a></footer>
 </body>
 </html>
