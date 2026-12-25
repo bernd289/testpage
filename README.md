@@ -191,7 +191,6 @@ All three server setups above expose `/json` with `Content-Type: application/jso
 {
   "client_ip": "192.0.2.1",
   "ip_version": 4,
-  "server_ip": "192.0.2.2",
   "server_port": 443,
   "http_version": "HTTP/2.0",
   "tls": {
@@ -211,7 +210,7 @@ All three server setups above expose `/json` with `Content-Type: application/jso
 }
 ```
 
-The connection fields are reported by the web server; HTTP and TLS version names can differ between implementations. `tls.enabled` is false for cleartext HTTP and the remaining TLS fields are null. Absent optional values are also null rather than diagnostic display strings. As on the HTML page, TLS refers to the connection terminated at the serving web server; `client_ip` uses that server's configured trusted-proxy logic.
+The connection fields are reported by the web server; HTTP and TLS version names can differ between implementations. The local listening IP address is deliberately omitted from all diagnostic responses to avoid exposing internal server or container addresses. The HTML and full-text pages show the hostname and listening port instead; JSON retains `server_port` and the request host. `tls.enabled` is false for cleartext HTTP and the remaining TLS fields are null. Absent optional values are also null rather than diagnostic display strings. As on the HTML page, TLS refers to the connection terminated at the serving web server; `client_ip` uses that server's configured trusted-proxy logic.
 
 Apache and Nginx SSI cannot JSON-escape arbitrary client-provided strings. The `request_percent_encoded` object and `tls.sni_percent_encoded` therefore explicitly contain percent-encoded strings (decode them once as URI percent escapes, **not** form encoding; literal `+` stays a plus). Caddy follows the same contract with its native JSON encoder. This preserves arbitrary request values without interpreting quotation marks, backslashes, controls or non-ASCII bytes as JSON syntax; servers may escape different safe characters. Missing or empty values are null. No extra runtime or plugin is needed.
 

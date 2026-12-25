@@ -1,7 +1,6 @@
 {
   "client_ip": "<!--# echo var="remote_addr" encoding="none" -->",
   "ip_version": <!--# if expr="$ipversion = IPv6" -->6<!--# else -->4<!--# endif -->,
-  "server_ip": "<!--# echo var="server_addr" encoding="none" -->",
   "server_port": <!--# if expr="$server_port" --><!--# echo var="server_port" encoding="none" --><!--# else -->null<!--# endif -->,
   "http_version": <!--# if expr="$server_protocol" -->"<!--# echo var="server_protocol" encoding="none" -->"<!--# else -->null<!--# endif -->,
   "tls": {

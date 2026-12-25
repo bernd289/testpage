@@ -1,7 +1,6 @@
 {
   "client_ip": "<!--#echo encoding="none" var="REMOTE_ADDR" -->",
   "ip_version": <!--#if expr='v("REMOTE_ADDR") =~ /:/' -->6<!--#else -->4<!--#endif -->,
-  "server_ip": "<!--#echo encoding="none" var="SERVER_ADDR" -->",
   "server_port": <!--#if expr='v("SERVER_PORT") =~ /^[0-9]+$/' --><!--#echo encoding="none" var="SERVER_PORT" --><!--#else -->null<!--#endif -->,
   "http_version": <!--#if expr='v("SERVER_PROTOCOL") != ""' -->"<!--#echo encoding="none" var="SERVER_PROTOCOL" -->"<!--#else -->null<!--#endif -->,
   "tls": {

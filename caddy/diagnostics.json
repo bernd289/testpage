@@ -2,7 +2,6 @@
 {
   "client_ip": {{ .RemoteIP | toJson }},
   "ip_version": {{ if contains ":" .RemoteIP }}6{{ else }}4{{ end }},
-  "server_ip": {{ ph "http.request.local.host" | toJson }},
   "server_port": {{ ph "http.request.local.port" | int | toJson }},
   "http_version": {{ .Req.Proto | toJson }},
   "tls": {
