@@ -65,6 +65,6 @@
 			<a class="mark_blue" href="full.txt">full.txt</a> | <a class="mark_blue" href="ip.txt">ip.txt</a> | <a class="mark_blue" href="json">JSON</a>
 		</p>
 	</main>
-	<footer id="forkongithub"><a href="https://github.com/bernd289/testpage">Fork me on GitHub</a></footer>
+	<footer class="source-footer"><a href="https://github.com/bernd289/testpage">Source on GitHub</a></footer>
 </body>
 </html>
