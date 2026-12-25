@@ -33,11 +33,7 @@
 			<!--#endif -->
 		</p>
 		<p>
-			to 
-			<span class="mark_blue">
-				<a class="mark_blue" href="https://apps.db.ripe.net/db-web-ui/query?searchtext=<!--#echo var='SERVER_ADDR' -->"><!--#echo var="SERVER_ADDR" --></a>:<!--#echo var="SERVER_PORT" -->
-			</span>
-			<span class="mark_green"><b> (<!--#echo var="SERVER_NAME" -->) </b></span>
+			to <span class="mark_blue"><b><!--#echo var="SERVER_NAME" --></b></span> (port <!--#echo var="SERVER_PORT" -->)
 		</p>
 		<p>
 			at
@@ -66,7 +62,7 @@
 			<span class="mark_blue"><!--#echo var="HTTP_ACCEPT" --></span>
 		</p>
 		<p>
-			as plain text <a class="mark_blue" href="full.txt">full.txt</a> (<a class="mark_blue" href="ip.txt">ip.txt</a>) | <a class="mark_blue" href="json">JSON</a>
+			<a class="mark_blue" href="full.txt">full.txt</a> | <a class="mark_blue" href="ip.txt">ip.txt</a> | <a class="mark_blue" href="json">JSON</a>
 		</p>
 	</main>
 	<footer id="forkongithub"><a href="https://github.com/bernd289/testpage">Fork me on GitHub</a></footer>

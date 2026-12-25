@@ -23,7 +23,7 @@
 			connected peer <span class="mark_blue">{{ .Req.RemoteAddr | html }}</span>
 		</p>
 		<p>
-			to <span class="mark_blue">{{ ph "http.request.local" | html }}</span> <b>({{ .Req.Host | html }})</b>
+			to <span class="mark_blue"><b>{{ .Req.Host | html }}</b></span> (port {{ ph "http.request.local.port" | html }})
 		</p>
 		<p>
 			{{ $time := now }}at <span class="mark_blue">{{ $time.Format "2006-01-02 15:04:05 MST" }} ({{ $time.UTC.Format "2006-01-02 15:04:05 MST" }})</span>
@@ -60,7 +60,7 @@
 		</section>
 		{{ end }}
 		<p>
-			as plain text <a class="mark_blue" href="full.txt">full.txt</a> (<a class="mark_blue" href="ip.txt">ip.txt</a>) | <a class="mark_blue" href="json">JSON</a>
+			<a class="mark_blue" href="full.txt">full.txt</a> | <a class="mark_blue" href="ip.txt">ip.txt</a> | <a class="mark_blue" href="json">JSON</a>
 		</p>
 	</main>
 	<footer id="forkongithub"><a href="https://github.com/bernd289/testpage">Fork me on GitHub</a></footer>
