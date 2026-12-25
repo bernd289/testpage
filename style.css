@@ -46,56 +46,30 @@ main p {
 	}
 }
 
-#forkongithub {
+.source-footer {
 	margin-block-start: 2em;
 	margin-block-start: 2lh;
-}
-#forkongithub a{
-    background:black;
-    color:white;
-    text-decoration:none;
-    font-family:arial,sans-serif;
-    text-align:center;
-    font-weight:bold;
-    padding:5px 40px;
-    font-size:1rem;
-    line-height:2rem;
-    position:relative;
+	font-size: 0.875rem;
+	color: #595959;
 }
 
-#forkongithub a:focus-visible {
+.source-footer a {
+	color: inherit;
+	text-decoration: underline;
+	text-underline-offset: 0.15em;
+}
+
+.source-footer a:hover {
+	text-decoration-thickness: 2px;
+}
+
+.source-footer a:focus-visible {
 	outline: 2px solid currentColor;
-	outline-offset: -3px;
+	outline-offset: 3px;
 }
 
-@media screen and (max-width:799px) {
-	#forkongithub a {
-		display: inline-block;
-		box-sizing: border-box;
-		max-width: 100%;
-		padding-inline: min(40px, 10vw);
-		overflow-wrap: anywhere;
+@media (prefers-color-scheme: dark) {
+	.source-footer {
+		color: #a3a3a3;
 	}
-}
-
-@media screen and (min-width:800px){
-    #forkongithub{
-        position:fixed;
-        display:block;
-        bottom:0;
-        right:0;
-        width:200px;
-        overflow:hidden;
-        height:200px;
-        z-index:9999;
-        pointer-events: none;
-	}
-    #forkongithub a{
-        width:200px;
-        position:absolute;
-        pointer-events: auto;
-        top:100px;
-        right:-60px;
-        transform:rotate(-45deg);
-    }
 }
