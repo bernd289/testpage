@@ -14,7 +14,8 @@ main {
 main p {
 	margin: 0;
 }
-.tls-details {
+.tls-details,
+.output-links {
 	margin-block-start: 1em;
 	margin-block-start: 1lh;
 }
