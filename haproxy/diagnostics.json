@@ -1,0 +1,20 @@
+{
+  "client_ip": "%[src]",
+  "ip_version": %[var(txn.ip_version)],
+  "server_port": %[dst_port],
+  "http_version": "HTTP/%[req.ver]",
+  "tls": {
+    "enabled": %[var(txn.tls_enabled)],
+    "version": %[var(txn.json_tls_version)],
+    "cipher": %[var(txn.json_tls_cipher)],
+    "sni_percent_encoded": %[var(txn.json_sni)]
+  },
+  "request_percent_encoded": {
+    "host": %[var(txn.json_host)],
+    "method": %[var(txn.json_method)],
+    "user_agent": %[var(txn.json_user_agent)],
+    "connection": %[var(txn.json_connection)],
+    "accept_language": %[var(txn.json_accept_language)],
+    "accept": %[var(txn.json_accept)]
+  }
+}

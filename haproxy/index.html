@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>%[var(txn.host),regsub(&,&amp;,g),regsub(<,&lt;,g),regsub(>,&gt;,g)]</title>
+	<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+	<main aria-label="Connection diagnostics">
+		<p><span class="%[var(txn.encryption_class)]">%[var(txn.encryption),regsub(&,&amp;,g),regsub(<,&lt;,g),regsub(>,&gt;,g)]</span> <span class="%[var(txn.ip_class)]">IPv%[var(txn.ip_version)]</span> request</p>
+		<p>from <a class="mark_blue" href="https://apps.db.ripe.net/db-web-ui/query?searchtext=%[src,url_enc]">%[src]</a></p>
+		<p>connected peer <span class="mark_blue">%[src] (port %[src_port])</span></p>
+		<p>to <span class="mark_blue"><b>%[var(txn.host),regsub(&,&amp;,g),regsub(<,&lt;,g),regsub(>,&gt;,g)]</b></span> (port %[dst_port])</p>
+		<p>at <span class="mark_blue">%[date,ltime(%Y-%m-%d %H:%M:%S %Z)] (%[date,utime(%Y-%m-%d %H:%M:%S UTC)])</span></p>
+		<p>using <span class="mark_blue">%[var(txn.user_agent),regsub(&,&amp;,g),regsub(<,&lt;,g),regsub(>,&gt;,g)]</span></p>
+		<p>with <span class="mark_blue">HTTP/%[req.ver]</span> using request-method <span class="mark_blue">%[var(txn.method),regsub(&,&amp;,g),regsub(<,&lt;,g),regsub(>,&gt;,g)]</span></p>
+		<p>Connection header: <span class="mark_blue">%[var(txn.connection),regsub(&,&amp;,g),regsub(<,&lt;,g),regsub(>,&gt;,g)]</span></p>
+		<p>preferring <span class="mark_blue">%[var(txn.accept_language),regsub(&,&amp;,g),regsub(<,&lt;,g),regsub(>,&gt;,g)]</span></p>
+		<p>while generally accepting <span class="mark_blue">%[var(txn.accept),regsub(&,&amp;,g),regsub(<,&lt;,g),regsub(>,&gt;,g)]</span></p>
+		<section class="tls-details" aria-label="TLS details" %[var(txn.tls_hidden)]>
+			<p>Key exchange: <span class="mark_blue">%[var(txn.curve),regsub(&,&amp;,g),regsub(<,&lt;,g),regsub(>,&gt;,g)]</span></p>
+			<p>ALPN: <span class="mark_blue">%[var(txn.alpn),regsub(&,&amp;,g),regsub(<,&lt;,g),regsub(>,&gt;,g)]</span></p>
+			<p>Session resumed: <span class="mark_blue">%[var(txn.resumed)]</span></p>
+		</section>
+		<p class="output-links">
+			<a class="mark_blue" href="full.txt">full.txt</a> | <a class="mark_blue" href="ip.txt">ip.txt</a> | <a class="mark_blue" href="json">JSON</a>
+		</p>
+	</main>
+	<footer class="source-footer"><a href="https://github.com/bernd289/testpage">Source on GitHub</a></footer>
+</body>
+</html>
