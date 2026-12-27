@@ -199,6 +199,49 @@ The displayed client address honors Caddy's [trusted proxy configuration](https:
 
 HTML values from request data are explicitly escaped, and the text endpoints remain plain text. The configuration restricts template processing to those diagnostic paths and prevents caching and conditional static-file responses. Disable any overriding cache policy at an upstream CDN or proxy.
 
+### lighttpd
+
+Use lighttpd 1.4.79 or newer with its native [mod_magnet](https://redmine.lighttpd.net/projects/lighttpd/wiki/mod_magnet) module; on Debian the module is packaged as `lighttpd-modules-lua`. For HTTPS, also enable `mod_openssl` (`lighttpd-mod-openssl` on Debian). The Lua handler runs inside lighttpd, without CGI, FastCGI, another service or external libraries.
+
+Unlike Apache and Nginx SSI, lighttpd's `mod_ssi` through 1.4.85 does not honor output encoding attributes. Using it to echo untrusted client headers would make safe HTML and JSON rendering difficult. The embedded handler explicitly HTML-escapes displayed values and implements the same URI percent-encoding contract for JSON. No SSI processing or command execution is required.
+
+The following is a standalone lighttpd instance example. Adjust the repository and certificate paths, and configure the service user according to your distribution. For an existing shared instance, load the modules once, scope the document root, handler, range policy and stylesheet alias to the testpage host, and keep the repository out of other document roots.
+
+```lighttpd
+server.modules = ( "mod_openssl", "mod_alias", "mod_magnet" )
+server.document-root = "/var/www/testpage/lighttpd"
+server.bind = "0.0.0.0"
+server.port = 80
+server.v4mapped = "disable"
+
+$SERVER["socket"] == "[::]:80" {}
+
+$SERVER["socket"] == "0.0.0.0:443" {
+    ssl.engine = "enable"
+    ssl.pemfile = "/path/to/fullchain.pem"
+    ssl.privkey = "/path/to/privkey.pem"
+}
+
+$SERVER["socket"] == "[::]:443" {
+    ssl.engine = "enable"
+    ssl.pemfile = "/path/to/fullchain.pem"
+    ssl.privkey = "/path/to/privkey.pem"
+}
+
+magnet.attract-raw-url-to = ( "/var/www/testpage/lighttpd/testpage.lua" )
+static-file.exclude-extensions = ( ".lua", ".conf" )
+server.range-requests = "disable"
+mimetype.assign = ( ".css" => "text/css" )
+
+$HTTP["url"] == "/style.css" {
+    alias.url = ( "/style.css" => "/var/www/testpage/style.css" )
+}
+```
+
+For HTTP-only testing, omit `mod_openssl` and both port 443 socket blocks. Validate with `lighttpd -tt -f /etc/lighttpd/lighttpd.conf` before restarting. The handler serves `/`, `/index.html`, `/index.shtml`, `/ip.txt`, `/full.txt`, `/json`, and the shared `/style.css` only. GET and HEAD are supported; other methods are rejected. Diagnostic responses use `Cache-Control: no-store`, ignore static-file validators and ranges, and never expose the local listening IP address or the Lua source. Disable any overriding CDN or proxy cache.
+
+With `mod_openssl`, the reported TLS version, cipher and cipher key length describe the connection terminated at lighttpd (not at an upstream proxy or CDN). The tested lighttpd interface does not expose a server name indication (SNI), negotiated TLS key-exchange group, ALPN or session-resumption value to the handler, so those values are omitted from the HTML and text pages and `tls.sni_percent_encoded` is null in JSON. The HTTP version still reflects the request protocol. Reverse DNS is not performed. The client address is taken from lighttpd's request state, not directly from an arbitrary forwarding header; trusted reverse proxies require separate [mod_extforward](https://redmine.lighttpd.net/projects/lighttpd/wiki/Mod_extforward) configuration.
+
 ## JSON endpoint
 
 All server setups above expose `/json` with `Content-Type: application/json` and link to it from the HTML page. It returns a request-scoped diagnostic object:
