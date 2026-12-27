@@ -4,22 +4,6 @@ this is an alternative to http://test.schrimpe.de/
 
 ## Setup
 
-### HAProxy
-
-[HAProxy](https://www.haproxy.org/) can serve testpage using native [`http-request return`](https://docs.haproxy.org/3.4/configuration.html#4-http-request%20return) rules and log-format templates (`lf-file`). Use HAProxy 3.4 or newer with OpenSSL 3.0+ (tested with HAProxy 3.4.11 / OpenSSL 3.5.10). No backend server, Lua script or additional container is needed.
-
-1. Place the repository at `/var/www/testpage` or change the file paths in [`haproxy/haproxy.cfg`](haproxy/haproxy.cfg).
-2. Supply your TLS certificate chain and matching private key in a PEM file at `/etc/haproxy/testpage.pem` or change the certificate path in the two HTTPS bind directives. Remove both HTTPS bind directives for HTTP-only testing.
-3. Validate and start (or reload) HAProxy with the supplied configuration. It is a standalone example with dedicated IPv4 and IPv6 listeners on ports 80 and 443; adapt the frontend/listeners if integrating testpage into an existing installation. No host routing is enabled by default.
-
-   ```shell
-   haproxy -c -f /var/www/testpage/haproxy/haproxy.cfg
-   ```
-
-The example supports `/`, `/index.html`, `/index.shtml`, `/ip.txt`, `/full.txt`, `/json`, and the shared `/style.css`, with explicit allowlisted paths and GET/HEAD methods. All other paths return 404. Generated responses are marked `Cache-Control: no-store`, and HTML values are escaped in text contexts. The JSON endpoint follows the percent-encoded schema below. Template files are read when HAProxy loads the configuration; reload after changing them. Native response generation is bounded by the configured buffer size; very large client headers may exceed the available response space.
-
-The client IP is HAProxy's `src` (the direct connection in the example); arbitrary X-Forwarded-For headers are not trusted. IPv4 and IPv6 are bound separately so that IPv4 clients are not represented as IPv4-mapped IPv6 addresses. The local listening address is never shown. TLS diagnostics refer to TLS terminating at HAProxy: TLS version, cipher, SNI, negotiated key exchange group (including hybrid groups when supported by the TLS library), ALPN, and session resumption. Reverse DNS and ECH status are not displayed. The example uses HTTP/1.x and HTTP/2; it does not configure HTTP/3.
-
 ### Apache
 
 1. Enable [mod_include](https://httpd.apache.org/docs/2.4/mod/mod_include.html) (SSI). The supplied `apache/.htaccess` enables SSI with `IncludesNOEXEC`: the page can read variables but does not need SSI command execution. Enable the usual `mod_mime`, `mod_dir` and `mod_alias` modules, plus `mod_headers` for the diagnostic cache-control and JSON content-type protection headers.
@@ -54,6 +38,119 @@ The client IP is HAProxy's `src` (the direct connection in the example); arbitra
    ```
 
    This makes the TLS details used by the SSI templates available: `SSL_PROTOCOL`, `SSL_CIPHER` and `SSL_CIPHER_USEKEYSIZE`. `HTTPS` and `SSL_TLS_SNI` do not require `StdEnvVars` (SNI may be empty if the client did not send it). These fields describe TLS terminating at Apache, not a connection terminated by an upstream proxy. See [SSLOptions](https://httpd.apache.org/docs/2.4/mod/mod_ssl.html#ssloptions).
+
+### Caddy
+
+Use a standard [Caddy](https://caddyserver.com/) build compiled with Go 1.25 or newer (check `caddy build-info`). The native [templates handler](https://caddyserver.com/docs/caddyfile/directives/templates) renders client diagnostics and accesses Go's TLS connection state without a separate application or custom plugin.
+
+The templates are in `caddy/`. The following Caddyfile site block keeps the original URLs (`/`, `/index.shtml`, `/ip.txt`, `/full.txt`, `/json`, and `/style.css`). Change the hostname and repository path to match your deployment. Both HTTP and HTTPS are explicitly enabled so that unencrypted connections can be tested too; remove the HTTP site address if you prefer automatic HTTPS redirects.
+
+```caddyfile
+http://test.example.com, https://test.example.com {
+    header {
+        Cache-Control "no-store"
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer
+    }
+
+    handle /style.css {
+        root * /var/www/testpage
+        file_server
+    }
+
+    @diagnostics path / /index.html /index.shtml /ip.txt /full.txt /json
+    handle @diagnostics {
+        root * /var/www/testpage/caddy
+
+        # Do not let static file preconditions or ranges bypass rendering.
+        request_header -If-None-Match
+        request_header -If-Modified-Since
+        request_header -If-Match
+        request_header -If-Unmodified-Since
+        request_header -If-Range
+        request_header -Range
+
+        header {
+            -ETag
+            -Last-Modified
+        }
+
+        rewrite /index.shtml /index.html
+        rewrite /json /diagnostics.json
+        templates {
+            mime text/html text/plain application/json
+        }
+        file_server
+    }
+
+    handle {
+        respond 404
+    }
+}
+```
+
+The displayed client address honors Caddy's [trusted proxy configuration](https://caddyserver.com/docs/caddyfile/options#trusted-proxies); the connected peer is shown separately. Without trusted proxies, both refer to the direct connection. TLS details (including the negotiated key exchange, ALPN, ECH acceptance and session resumption) describe the connection **terminated at Caddy**, not a TLS connection at a preceding CDN or proxy. A hybrid group such as X25519MLKEM768 indicates hybrid post-quantum key exchange, not post-quantum authentication. ECH acceptance is a yes/no result; enabling [ECH](https://caddyserver.com/docs/automatic-https#encrypted-clienthello) and publishing its DNS configuration is separate from displaying it. Reverse DNS and cipher key length are not included. No external API or JavaScript is needed.
+
+HTML values from request data are explicitly escaped, and the text endpoints remain plain text. The configuration restricts template processing to those diagnostic paths and prevents caching and conditional static-file responses. Disable any overriding cache policy at an upstream CDN or proxy.
+
+### HAProxy
+
+[HAProxy](https://www.haproxy.org/) can serve testpage using native [`http-request return`](https://docs.haproxy.org/3.4/configuration.html#4-http-request%20return) rules and log-format templates (`lf-file`). Use HAProxy 3.4 or newer with OpenSSL 3.0+ (tested with HAProxy 3.4.11 / OpenSSL 3.5.10). No backend server, Lua script or additional container is needed.
+
+1. Place the repository at `/var/www/testpage` or change the file paths in [`haproxy/haproxy.cfg`](haproxy/haproxy.cfg).
+2. Supply your TLS certificate chain and matching private key in a PEM file at `/etc/haproxy/testpage.pem` or change the certificate path in the two HTTPS bind directives. Remove both HTTPS bind directives for HTTP-only testing.
+3. Validate and start (or reload) HAProxy with the supplied configuration. It is a standalone example with dedicated IPv4 and IPv6 listeners on ports 80 and 443; adapt the frontend/listeners if integrating testpage into an existing installation. No host routing is enabled by default.
+
+   ```shell
+   haproxy -c -f /var/www/testpage/haproxy/haproxy.cfg
+   ```
+
+The example supports `/`, `/index.html`, `/index.shtml`, `/ip.txt`, `/full.txt`, `/json`, and the shared `/style.css`, with explicit allowlisted paths and GET/HEAD methods. All other paths return 404. Generated responses are marked `Cache-Control: no-store`, and HTML values are escaped in text contexts. The JSON endpoint follows the percent-encoded schema below. Template files are read when HAProxy loads the configuration; reload after changing them. Native response generation is bounded by the configured buffer size; very large client headers may exceed the available response space.
+
+The client IP is HAProxy's `src` (the direct connection in the example); arbitrary X-Forwarded-For headers are not trusted. IPv4 and IPv6 are bound separately so that IPv4 clients are not represented as IPv4-mapped IPv6 addresses. The local listening address is never shown. TLS diagnostics refer to TLS terminating at HAProxy: TLS version, cipher, SNI, negotiated key exchange group (including hybrid groups when supported by the TLS library), ALPN, and session resumption. Reverse DNS and ECH status are not displayed. The example uses HTTP/1.x and HTTP/2; it does not configure HTTP/3.
+
+### lighttpd
+
+Use lighttpd 1.4.79 or newer with its native [mod_magnet](https://redmine.lighttpd.net/projects/lighttpd/wiki/mod_magnet) module; on Debian the module is packaged as `lighttpd-modules-lua`. For HTTPS, also enable `mod_openssl` (`lighttpd-mod-openssl` on Debian). The Lua handler runs inside lighttpd, without CGI, FastCGI, another service or external libraries.
+
+Unlike Apache and Nginx SSI, lighttpd's `mod_ssi` through 1.4.85 does not honor output encoding attributes. Using it to echo untrusted client headers would make safe HTML and JSON rendering difficult. The embedded handler explicitly HTML-escapes displayed values and implements the same URI percent-encoding contract for JSON. No SSI processing or command execution is required.
+
+The following is a standalone lighttpd instance example. Adjust the repository and certificate paths, and configure the service user according to your distribution. For an existing shared instance, load the modules once, scope the document root, handler, range policy and stylesheet alias to the testpage host, and keep the repository out of other document roots.
+
+```lighttpd
+server.modules = ( "mod_openssl", "mod_alias", "mod_magnet" )
+server.document-root = "/var/www/testpage/lighttpd"
+server.bind = "0.0.0.0"
+server.port = 80
+server.v4mapped = "disable"
+
+$SERVER["socket"] == "[::]:80" {}
+
+$SERVER["socket"] == "0.0.0.0:443" {
+    ssl.engine = "enable"
+    ssl.pemfile = "/path/to/fullchain.pem"
+    ssl.privkey = "/path/to/privkey.pem"
+}
+
+$SERVER["socket"] == "[::]:443" {
+    ssl.engine = "enable"
+    ssl.pemfile = "/path/to/fullchain.pem"
+    ssl.privkey = "/path/to/privkey.pem"
+}
+
+magnet.attract-raw-url-to = ( "/var/www/testpage/lighttpd/testpage.lua" )
+static-file.exclude-extensions = ( ".lua", ".conf" )
+server.range-requests = "disable"
+mimetype.assign = ( ".css" => "text/css" )
+
+$HTTP["url"] == "/style.css" {
+    alias.url = ( "/style.css" => "/var/www/testpage/style.css" )
+}
+```
+
+For HTTP-only testing, omit `mod_openssl` and both port 443 socket blocks. Validate with `lighttpd -tt -f /etc/lighttpd/lighttpd.conf` before restarting. The handler serves `/`, `/index.html`, `/index.shtml`, `/ip.txt`, `/full.txt`, `/json`, and the shared `/style.css` only. GET and HEAD are supported; other methods are rejected. Diagnostic responses use `Cache-Control: no-store`, ignore static-file validators and ranges, and never expose the local listening IP address or the Lua source. Disable any overriding CDN or proxy cache.
+
+With `mod_openssl`, the reported TLS version, cipher and cipher key length describe the connection terminated at lighttpd (not at an upstream proxy or CDN). The tested lighttpd interface does not expose a server name indication (SNI), negotiated TLS key-exchange group, ALPN or session-resumption value to the handler, so those values are omitted from the HTML and text pages and `tls.sni_percent_encoded` is null in JSON. The HTTP version still reflects the request protocol. Reverse DNS is not performed. The client address is taken from lighttpd's request state, not directly from an arbitrary forwarding header; trusted reverse proxies require separate [mod_extforward](https://redmine.lighttpd.net/projects/lighttpd/wiki/Mod_extforward) configuration.
 
 ### Nginx
 
@@ -144,103 +241,6 @@ done
 ```
 
 Each response should include `Cache-Control` with `no-store` and should not include an `ETag`. Send an unconditional GET to retrieve the current diagnostics: Nginx can still respond with `304 Not Modified` to `If-None-Match: *` according to HTTP semantics, even without an ETag.
-
-### Caddy
-
-Use a standard [Caddy](https://caddyserver.com/) build compiled with Go 1.25 or newer (check `caddy build-info`). The native [templates handler](https://caddyserver.com/docs/caddyfile/directives/templates) renders client diagnostics and accesses Go's TLS connection state without a separate application or custom plugin.
-
-The templates are in `caddy/`. The following Caddyfile site block keeps the original URLs (`/`, `/index.shtml`, `/ip.txt`, `/full.txt`, `/json`, and `/style.css`). Change the hostname and repository path to match your deployment. Both HTTP and HTTPS are explicitly enabled so that unencrypted connections can be tested too; remove the HTTP site address if you prefer automatic HTTPS redirects.
-
-```caddyfile
-http://test.example.com, https://test.example.com {
-    header {
-        Cache-Control "no-store"
-        X-Content-Type-Options nosniff
-        Referrer-Policy no-referrer
-    }
-
-    handle /style.css {
-        root * /var/www/testpage
-        file_server
-    }
-
-    @diagnostics path / /index.html /index.shtml /ip.txt /full.txt /json
-    handle @diagnostics {
-        root * /var/www/testpage/caddy
-
-        # Do not let static file preconditions or ranges bypass rendering.
-        request_header -If-None-Match
-        request_header -If-Modified-Since
-        request_header -If-Match
-        request_header -If-Unmodified-Since
-        request_header -If-Range
-        request_header -Range
-
-        header {
-            -ETag
-            -Last-Modified
-        }
-
-        rewrite /index.shtml /index.html
-        rewrite /json /diagnostics.json
-        templates {
-            mime text/html text/plain application/json
-        }
-        file_server
-    }
-
-    handle {
-        respond 404
-    }
-}
-```
-
-The displayed client address honors Caddy's [trusted proxy configuration](https://caddyserver.com/docs/caddyfile/options#trusted-proxies); the connected peer is shown separately. Without trusted proxies, both refer to the direct connection. TLS details (including the negotiated key exchange, ALPN, ECH acceptance and session resumption) describe the connection **terminated at Caddy**, not a TLS connection at a preceding CDN or proxy. A hybrid group such as X25519MLKEM768 indicates hybrid post-quantum key exchange, not post-quantum authentication. ECH acceptance is a yes/no result; enabling [ECH](https://caddyserver.com/docs/automatic-https#encrypted-clienthello) and publishing its DNS configuration is separate from displaying it. Reverse DNS and cipher key length are not included. No external API or JavaScript is needed.
-
-HTML values from request data are explicitly escaped, and the text endpoints remain plain text. The configuration restricts template processing to those diagnostic paths and prevents caching and conditional static-file responses. Disable any overriding cache policy at an upstream CDN or proxy.
-
-### lighttpd
-
-Use lighttpd 1.4.79 or newer with its native [mod_magnet](https://redmine.lighttpd.net/projects/lighttpd/wiki/mod_magnet) module; on Debian the module is packaged as `lighttpd-modules-lua`. For HTTPS, also enable `mod_openssl` (`lighttpd-mod-openssl` on Debian). The Lua handler runs inside lighttpd, without CGI, FastCGI, another service or external libraries.
-
-Unlike Apache and Nginx SSI, lighttpd's `mod_ssi` through 1.4.85 does not honor output encoding attributes. Using it to echo untrusted client headers would make safe HTML and JSON rendering difficult. The embedded handler explicitly HTML-escapes displayed values and implements the same URI percent-encoding contract for JSON. No SSI processing or command execution is required.
-
-The following is a standalone lighttpd instance example. Adjust the repository and certificate paths, and configure the service user according to your distribution. For an existing shared instance, load the modules once, scope the document root, handler, range policy and stylesheet alias to the testpage host, and keep the repository out of other document roots.
-
-```lighttpd
-server.modules = ( "mod_openssl", "mod_alias", "mod_magnet" )
-server.document-root = "/var/www/testpage/lighttpd"
-server.bind = "0.0.0.0"
-server.port = 80
-server.v4mapped = "disable"
-
-$SERVER["socket"] == "[::]:80" {}
-
-$SERVER["socket"] == "0.0.0.0:443" {
-    ssl.engine = "enable"
-    ssl.pemfile = "/path/to/fullchain.pem"
-    ssl.privkey = "/path/to/privkey.pem"
-}
-
-$SERVER["socket"] == "[::]:443" {
-    ssl.engine = "enable"
-    ssl.pemfile = "/path/to/fullchain.pem"
-    ssl.privkey = "/path/to/privkey.pem"
-}
-
-magnet.attract-raw-url-to = ( "/var/www/testpage/lighttpd/testpage.lua" )
-static-file.exclude-extensions = ( ".lua", ".conf" )
-server.range-requests = "disable"
-mimetype.assign = ( ".css" => "text/css" )
-
-$HTTP["url"] == "/style.css" {
-    alias.url = ( "/style.css" => "/var/www/testpage/style.css" )
-}
-```
-
-For HTTP-only testing, omit `mod_openssl` and both port 443 socket blocks. Validate with `lighttpd -tt -f /etc/lighttpd/lighttpd.conf` before restarting. The handler serves `/`, `/index.html`, `/index.shtml`, `/ip.txt`, `/full.txt`, `/json`, and the shared `/style.css` only. GET and HEAD are supported; other methods are rejected. Diagnostic responses use `Cache-Control: no-store`, ignore static-file validators and ranges, and never expose the local listening IP address or the Lua source. Disable any overriding CDN or proxy cache.
-
-With `mod_openssl`, the reported TLS version, cipher and cipher key length describe the connection terminated at lighttpd (not at an upstream proxy or CDN). The tested lighttpd interface does not expose a server name indication (SNI), negotiated TLS key-exchange group, ALPN or session-resumption value to the handler, so those values are omitted from the HTML and text pages and `tls.sni_percent_encoded` is null in JSON. The HTTP version still reflects the request protocol. Reverse DNS is not performed. The client address is taken from lighttpd's request state, not directly from an arbitrary forwarding header; trusted reverse proxies require separate [mod_extforward](https://redmine.lighttpd.net/projects/lighttpd/wiki/Mod_extforward) configuration.
 
 ## JSON endpoint
 
