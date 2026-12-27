@@ -1,0 +1,13 @@
+%[var(txn.encryption)] IPv%[var(txn.ip_version)] request
+from %[src]
+connected peer %[src] (port %[src_port])
+to %[var(txn.host)] (port %[dst_port])
+at Local Time: %[date,ltime(%Y-%m-%d %H:%M:%S %Z)], GMT: %[date,utime(%Y-%m-%d %H:%M:%S UTC)]
+using %[var(txn.user_agent)]
+with HTTP/%[req.ver] using request-method %[var(txn.method)]
+Connection header: %[var(txn.connection)]
+preferring %[var(txn.accept_language)]
+while generally accepting %[var(txn.accept)]
+Key exchange: %[var(txn.curve)]
+ALPN: %[var(txn.alpn)]
+Session resumed: %[var(txn.resumed)]

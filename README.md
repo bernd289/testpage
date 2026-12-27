@@ -4,6 +4,22 @@ this is an alternative to http://test.schrimpe.de/
 
 ## Setup
 
+### HAProxy
+
+[HAProxy](https://www.haproxy.org/) can serve testpage using native [`http-request return`](https://docs.haproxy.org/3.4/configuration.html#4-http-request%20return) rules and log-format templates (`lf-file`). Use HAProxy 3.4 or newer with OpenSSL 3.0+ (tested with HAProxy 3.4.11 / OpenSSL 3.5.10). No backend server, Lua script or additional container is needed.
+
+1. Place the repository at `/var/www/testpage` or change the file paths in [`haproxy/haproxy.cfg`](haproxy/haproxy.cfg).
+2. Supply your TLS certificate chain and matching private key in a PEM file at `/etc/haproxy/testpage.pem` or change the certificate path in the two HTTPS bind directives. Remove both HTTPS bind directives for HTTP-only testing.
+3. Validate and start (or reload) HAProxy with the supplied configuration. It is a standalone example with dedicated IPv4 and IPv6 listeners on ports 80 and 443; adapt the frontend/listeners if integrating testpage into an existing installation. No host routing is enabled by default.
+
+   ```shell
+   haproxy -c -f /var/www/testpage/haproxy/haproxy.cfg
+   ```
+
+The example supports `/`, `/index.html`, `/index.shtml`, `/ip.txt`, `/full.txt`, `/json`, and the shared `/style.css`, with explicit allowlisted paths and GET/HEAD methods. All other paths return 404. Generated responses are marked `Cache-Control: no-store`, and HTML values are escaped in text contexts. The JSON endpoint follows the percent-encoded schema below. Template files are read when HAProxy loads the configuration; reload after changing them. Native response generation is bounded by the configured buffer size; very large client headers may exceed the available response space.
+
+The client IP is HAProxy's `src` (the direct connection in the example); arbitrary X-Forwarded-For headers are not trusted. IPv4 and IPv6 are bound separately so that IPv4 clients are not represented as IPv4-mapped IPv6 addresses. The local listening address is never shown. TLS diagnostics refer to TLS terminating at HAProxy: TLS version, cipher, SNI, negotiated key exchange group (including hybrid groups when supported by the TLS library), ALPN, and session resumption. Reverse DNS and ECH status are not displayed. The example uses HTTP/1.x and HTTP/2; it does not configure HTTP/3.
+
 ### Apache
 
 1. Enable [mod_include](https://httpd.apache.org/docs/2.4/mod/mod_include.html) (SSI). The supplied `apache/.htaccess` enables SSI with `IncludesNOEXEC`: the page can read variables but does not need SSI command execution. Enable the usual `mod_mime`, `mod_dir` and `mod_alias` modules, plus `mod_headers` for the diagnostic cache-control and JSON content-type protection headers.
@@ -185,7 +201,7 @@ HTML values from request data are explicitly escaped, and the text endpoints rem
 
 ## JSON endpoint
 
-All three server setups above expose `/json` with `Content-Type: application/json` and link to it from the HTML page. It returns a request-scoped diagnostic object:
+All server setups above expose `/json` with `Content-Type: application/json` and link to it from the HTML page. It returns a request-scoped diagnostic object:
 
 ```json
 {
@@ -212,7 +228,7 @@ All three server setups above expose `/json` with `Content-Type: application/jso
 
 The connection fields are reported by the web server; HTTP and TLS version names can differ between implementations. The local listening IP address is deliberately omitted from all diagnostic responses to avoid exposing internal server or container addresses. The HTML and full-text pages show the hostname and listening port instead; JSON retains `server_port` and the request host. `tls.enabled` is false for cleartext HTTP and the remaining TLS fields are null. Absent optional values are also null rather than diagnostic display strings. As on the HTML page, TLS refers to the connection terminated at the serving web server; `client_ip` uses that server's configured trusted-proxy logic.
 
-Apache and Nginx SSI cannot JSON-escape arbitrary client-provided strings. The `request_percent_encoded` object and `tls.sni_percent_encoded` therefore explicitly contain percent-encoded strings (decode them once as URI percent escapes, **not** form encoding; literal `+` stays a plus). Caddy follows the same contract with its native JSON encoder. This preserves arbitrary request values without interpreting quotation marks, backslashes, controls or non-ASCII bytes as JSON syntax; servers may escape different safe characters. Missing or empty values are null. No extra runtime or plugin is needed.
+Apache and Nginx SSI cannot JSON-escape arbitrary client-provided strings. The `request_percent_encoded` object and `tls.sni_percent_encoded` therefore explicitly contain percent-encoded strings (decode them once as URI percent escapes, **not** form encoding; literal `+` stays a plus). Caddy and HAProxy follow the same contract using their native encoding functions. This preserves arbitrary request values without interpreting quotation marks, backslashes, controls or non-ASCII bytes as JSON syntax; servers may escape different safe characters. Missing or empty values are null. No extra runtime or plugin is needed.
 
 For example, to read the JSON:
 
